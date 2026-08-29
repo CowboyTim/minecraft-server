@@ -1,6 +1,6 @@
 # minecraft-server — Docker IPv6 Minecraft Server
 
-Multi-architecture Minecraft server with Docker Compose, deployable on amd64/arm64. Dual-stack networking (IPv4 + IPv6). Latest stable Minecraft version.
+Single-architecture (amd64) Minecraft server with Docker Compose. Dual-stack networking (IPv4 + IPv6). Latest stable Minecraft version.
 
 ## Quick Start
 
@@ -21,8 +21,9 @@ MAX_MEMORY=2G ./deploy.sh           # override memory (default: 1G)
 
 ### Components
 
-- **Dockerfile** — Alpine image: OpenJDK 21, Minecraft server jar. Entrypoint `/entrypoint.sh`.
-- **docker-bake.hcl** — Multi-platform bake with registry cache.
+- **Dockerfile** — Alpine image: OpenJDK 21, downloads Minecraft server jar from Mojang at build time. Entrypoint `/entrypoint.sh`.
+- **download_server.sh** — Fetches latest Minecraft server jar from Mojang's API during Docker build.
+- **docker-bake.hcl** — Single-platform bake with registry cache.
 - **deploy.sh** — Buildx bake + `docker compose up -d`.
 - **docker-compose.yml** — Dual-stack bridge networks (dmz-ipv4 + dmz-ipv6), single service.
 - **entrypoint.sh** — Entrypoint: runs Minecraft server with optimized JVM flags.
@@ -58,11 +59,12 @@ MAX_MEMORY=2G ./deploy.sh           # override memory (default: 1G)
 ## File Reference
 
 ```
-├── Dockerfile          # Alpine base, OpenJDK 21, Minecraft server build
-├── docker-bake.hcl     # Multi-platform bake with registry cache
+├── Dockerfile          # Alpine base, OpenJDK 21, downloads Minecraft server at build time
+├── download_server.sh  # Fetches Minecraft server jar from Mojang API during build
+├── docker-bake.hcl     # Single-platform bake with registry cache  
 ├── docker-compose.yml  # Compose: dual-stack bridge + service spec
 ├── deploy.sh           # Build + compose up
-├── entrypoint.sh       # Entrypoint: runs Minecraft server
+├── entrypoint.sh       # Entrypoint: runs pre-downloaded Minecraft server
 ├── .dockerignore       # Files to exclude from Docker build
 ├── .gitignore          # Editor backups and temp files
 └── README.md           # This file

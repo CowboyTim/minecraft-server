@@ -11,7 +11,7 @@ variable "DOCKER_TAG" {
   default = "latest"
 }
 variable "DOCKER_REGISTRY" {
-  default = "local"
+  default = "local"  
 }
 variable "DOCKER_REPOSITORY" {
   default = "minecraft"
@@ -19,28 +19,17 @@ variable "DOCKER_REPOSITORY" {
 variable "DOCKER_IMAGE_NAME" {
   default = "server"
 }
-variable "MINECRAFT_VERSION" {
-  default = "1.21.4"
-}
-variable "MINECRAFT_SERVER_JAR_HASH" {
-  # Update this hash for new versions - actual SHA-1 from Mojang manifests
-  default = "" 
-}
 
 target "_common" {
   context = "."
-  dockerfile = "Dockerfile"
+  dockerfile = "Dockerfile" 
   platforms = ["linux/amd64"]
   networks = ["host"]
   buildkit = true
-  args = {
-    MINECRAFT_VERSION = MINECRAFT_VERSION
-    MINECRAFT_SERVER_JAR_HASH = MINECRAFT_SERVER_JAR_HASH  
-  }
 }
 
 target "_local" {
-  inherits = ["_common"]
+  inherits = ["_common"] 
   target = "mc-server"
   tags = [
     "local/${DOCKER_REPOSITORY}/${DOCKER_IMAGE_NAME}:${DOCKER_TAG}",
@@ -52,48 +41,44 @@ target "_local" {
 
 target "builds" {
   pull = true
-  progress = ["plain", "tty"]
+  progress = ["plain", "tty"] 
   tags = [
-    "${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:${DOCKER_TAG}",
-  ]
-  matrix = {
-    i = [
-      {
-        tgt = "mc-server",
-        img = "server",
-      }
-    ],
-    p = [
-      {
+    "${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:${DOCKER_TAG}", 
+  ] 
+  matrix = { 
+    i = [ 
+      { 
+        tgt = "mc-server", 
+        img = "server", 
+      } 
+    ], 
+    p = [ 
+      { 
         platform = "linux/amd64", 
-        suffix = "amd64",
-      },
-      {
-        platform = "linux/arm64",
-        suffix = "arm64", 
-      },
-    ],
-  }
-  target = "${i.tgt}"
-  name   = "builds-${i.img}-${p.suffix}"
-  output = [
+        suffix = "amd64", 
+      }, 
+    ], 
+  } 
+  target = "${i.tgt}" 
+  name   = "builds-${i.img}-${p.suffix}" 
+  output = [ 
     "type=image,name=${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:${DOCKER_TAG},push=true",  
-  ]
-  cache-to = [
-    "type=registry,ref=${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:buildcache,mode=max",
-  ]
-  cache-from = [
-    "type=registry,ref=${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:buildcache",
+  ] 
+  cache-to = [ 
+    "type=registry,ref=${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:buildcache,mode=max", 
+  ] 
+  cache-from = [ 
+    "type=registry,ref=${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:buildcache", 
     "type=registry,ref=${DOCKER_REGISTRY}/${DOCKER_REPOSITORY}/${i.img}:${DOCKER_TAG}" 
-  ]
-  attest = [
+  ] 
+  attest = [ 
     "type=provenance,mode=max",
     "type=sbom",
-  ]
+  ] 
   buildkit = true
-  context = "."
+  context = "." 
   dockerfile = "Dockerfile" 
-  networks = ["host"]
-  platforms = [p.platform]
+  networks = ["host"] 
+  platforms = [p.platform] 
 }
 

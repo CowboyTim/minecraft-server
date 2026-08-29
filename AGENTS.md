@@ -1,13 +1,14 @@
 # Agent Guidelines — Minecraft Server Deployment
 
-Multi-architecture Minecraft server with Docker Compose, deployable on amd64/arm64/aarch64. Dual-stack (IPv4 + IPv6) networking. Latest stable Minecraft version (1.21.4 by default). Only `entrypoint.sh` runs; everything else is config.
+Single-architecture (amd64) Minecraft server with Docker Compose. Dual-stack (IPv4 + IPv6) networking. Latest stable Minecraft version (1.21.4 by default). Only `entrypoint.sh` runs; everything else is config.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Alpine: OpenJDK 21, Minecraft server jar download. Entry: `/entrypoint.sh`. |
-| `docker-bake.hcl` | Multi-platform bake with registry cache. |
+| `Dockerfile` | Alpine: OpenJDK 21, downloads Minecraft server jar from Mojang at build time. Entry: `/entrypoint.sh`. |
+| `download_server.sh` | Fetches latest Minecraft server jar from Mojang API during Docker build. |
+| `docker-bake.hcl` | Single-platform bake with registry cache. |
 | `deploy.sh` | Buildx bake + `docker compose up -d`. |
 | `docker-compose.yml` | Dual-stack bridge networks, security hardening. |
 | `entrypoint.sh` | Entrypoint: runs Minecraft server with optimized JVM flags. |
