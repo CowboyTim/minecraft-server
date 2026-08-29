@@ -1,0 +1,78 @@
+services:
+  mc-server:
+    image: ${DOCKER_IMAGE:-local/minecraft/server:latest}
+    container_name: mc-server-${APP_NAME:-minecraft}
+    init: true
+    restart: always
+    tmpfs:
+      - /tmp:size=1M
+      - /run:size=1M
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 64m
+    mem_limit: 2G
+    memswap_limit: 2G
+    pids_limit: 200
+    ulimits:
+      nofile:
+        soft: 1024
+        hard: 1024
+    networks:
+      dmz-ipv6:
+        ipv6_address: "${IPV6_ADDRESS}"
+      dmz-ipv4:
+    volumes:
+      - mc-world:/minecraft/world
+      - mc-server-data:/minecraft/server-data
+    ports:
+      - "25565:25565/tcp"
+      - "25565:25565/udp"
+    environment:
+      SERVER_PORT: ${SERVER_PORT:-25565}
+      MAX_MEMORY: ${MAX_MEMORY:-1G}
+      MIN_MEMORY: ${MIN_MEMORY:-512M}
+      LEVEL_NAME: ${LEVEL_NAME:-world}
+      MODE: ${MODE:-survival}
+      DIFFICULTY: ${DIFFICULTY:-normal}
+      MAX_PLAYERS: ${MAX_PLAYERS:-20}
+      VIEW_DISTANCE: ${VIEW_DISTANCE:-10}
+      PVP: ${PVP:-true}
+      ALLOW_FLIGHT: ${ALLOW_FLIGHT:-false}
+      ENABLE_COMMAND_BLOCK: ${ENABLE_COMMAND_BLOCK:-false}
+      OP_PLAYER: ${OP_PLAYER:-}
+
+networks:
+  dmz-ipv6:
+    name: dmz-${APP_NAME:-minecraft}-ipv6
+    driver: bridge
+    enable_ipv6: true
+    enable_ipv4: false
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv6: "routed"
+    ipam:
+      driver: default
+      config:
+        - subnet: "${IPV6_SUBNET}"
+          gateway: "${IPV6_GATEWAY}"
+  dmz-ipv4:
+    name: dmz-${APP_NAME:-minecraft}-ipv4
+    driver: bridge
+    enable_ipv6: false
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: "nat"
+      com.docker.network.bridge.enable_ip_masquerade: "true"
+      com.docker.network.bridge.inhibit_ipv4: "false"
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.99.5.0/24
+
+volumes:
+  mc-world:
+    name: "mc-world-${APP_NAME:-minecraft}"
+  mc-server-data:
+    name: "mc-server-data-${APP_NAME:-minecraft}"
