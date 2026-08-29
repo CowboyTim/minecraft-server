@@ -1,11 +1,14 @@
 group "default" {
-  targets = ["local"]
+  targets = ["local", "local-bedrock"]
 }
 group "local" {
   targets = ["_local"]
 }
+group "local-bedrock" {
+  targets = ["_local-bedrock"]
+}
 group "runtime" {
-    targets = ["builds-mc-amd64"]
+    targets = ["builds-mc-amd64", "builds-bedrock-amd64"]
 }
 variable "DOCKER_TAG" {
   default = "latest"
@@ -19,6 +22,12 @@ variable "DOCKER_REPOSITORY" {
 variable "DOCKER_IMAGE_NAME" {
   default = "server"
 }
+variable "MINECRAFT_VERSION" {
+  default = "1.21.4"
+}
+variable "BEDROCK_VERSION" {
+  default = "1.21.40.01"
+}
 
 target "_common" {
   context = "."
@@ -28,9 +37,10 @@ target "_common" {
   buildkit = true
 }
 
+# Java Edition target
 target "_local" {
   inherits = ["_common"] 
-  target = "mc-server"
+  target = "mc-server-base"
   tags = [
     "local/${DOCKER_REPOSITORY}/${DOCKER_IMAGE_NAME}:${DOCKER_TAG}",
   ]
@@ -39,6 +49,19 @@ target "_local" {
   ]
 }
 
+# Bedrock Edition target
+target "_local-bedrock" {
+  inherits = ["_common"] 
+  target = "bedrock-server-base"
+  tags = [
+    "local/${DOCKER_REPOSITORY}/bedrock:${DOCKER_TAG}",
+  ]
+  output = [
+    "type=docker,name=local/${DOCKER_REPOSITORY}/bedrock:${DOCKER_TAG}"
+  ]
+}
+
+# Build matrix for both editions
 target "builds" {
   pull = true
   progress = ["plain", "tty"] 
@@ -48,8 +71,12 @@ target "builds" {
   matrix = { 
     i = [ 
       { 
-        tgt = "mc-server", 
-        img = "server", 
+        tgt = "mc-server-base", 
+        img = "server",
+      }, 
+      { 
+        tgt = "bedrock-server-base", 
+        img = "bedrock",
       } 
     ], 
     p = [ 

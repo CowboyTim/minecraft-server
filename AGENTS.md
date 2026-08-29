@@ -1,39 +1,57 @@
 # Agent Guidelines — Minecraft Server Deployment
 
-Single-architecture (amd64) Minecraft server with Docker Compose. Dual-stack (IPv4 + IPv6) networking. Latest stable Minecraft version (1.21.4 by default). Only `entrypoint.sh` runs; everything else is config.
+Single-architecture (amd64) Minecraft server with Docker Compose. Dual-stack (IPv4 + IPv6) networking. Supports both Java and Bedrock editions via separate build targets.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Alpine: OpenJDK 21, downloads Minecraft server jar from Mojang at build time. Entry: `/entrypoint.sh`. |
-| `download_server.sh` | Fetches latest Minecraft server jar from Mojang API during Docker build. |
-| `docker-bake.hcl` | Single-platform bake with registry cache. |
-| `deploy.sh` | Buildx bake + `docker compose up -d`. |
+| `Dockerfile` | Multi-target: `mc-server-base` (Java, OpenJDK 21) + `bedrock-server-base` (Bedrock, native binary). |
+| `download_server.sh` | Java: fetches server jar from Mojang API during Docker build. |
+| `download_bedrock.sh` | Bedrock: fetches official server binary from Mojang CDN during Docker build. |
+| `docker-bake.hcl` | Single-platform (amd64) bake with registry cache for both targets. |
+| `deploy.sh` | Buildx bake + `docker compose up -d` (Bedrock default). |
 | `docker-compose.yml` | Dual-stack bridge networks, security hardening. |
-| `entrypoint.sh` | Entrypoint: runs Minecraft server with optimized JVM flags. |
+| `entrypoint.sh` | Java: runs server with optimized JVM flags. |
+| `entrypoint_bedrock.sh` | Bedrock: generates server.properties, runs native binary. |
 
 ## Deploy
 
+**Bedrock Edition (default):**
 ```bash
 IPV6_SUBNET=2001:db8:c::1:0/120 IPV6_GATEWAY=2001:db8:c::1:1 IPV6_ADDRESS=2001:db8:c::1:2 ./deploy.sh
 APP_NAME=my-mc ./deploy.sh             # custom name
-MAX_MEMORY=2G ./deploy.sh              # override memory (default: 1G)
+BEDROCK_VERSION=1.21.40.01 ./deploy.sh # specific version
+```
+
+**Java Edition:**
+```bash
+docker buildx bake -f docker-bake.hcl local
+APP_NAME=my-mc DOCKER_IMAGE=local/minecraft/server:latest docker compose up -d
 ```
 
 Requires `docker` + `docker compose` on target. Build at deploy time.
 
-## Minecraft Server Configuration
+## Build Targets (docker-bake.hcl)
 
-- **JVM**: OpenJDK 21 with G1GC tuned for low latency
-- **Network**: Dual-stack IPv4/IPv6 via Docker bridge networks
-- **Persistence**: World data stored in Docker volume
-- **Ports**: 25565 TCP/UDP for Minecraft client connections
+| Target | Image | Edition | Protocol | Port |
+|---|---|---|---|---|
+| `mc-server-base` | `local/minecraft/server` | Java | TCP | 25565 |
+| `bedrock-server-base` | `local/minecraft/bedrock` | Bedrock | UDP | 19132 |
+
+## Bedrock Server Configuration
+
+- **Binary**: Official Mojang Bedrock Dedicated Server (BDS), native Linux x86_64
+- **Network**: Dual-stack IPv4/IPv6 via Docker bridge networks, **UDP 19132**
+- **Persistence**: World data in Docker volume `/bedrock/world`
+- **Config**: `server.properties` auto-generated at startup from env vars
 
 ## Gotchas
 
 - Registry credentials from environment only — never committed.
 - IPv6 vars (`IPV6_SUBNET`, `IPV6_GATEWAY`, `IPV6_ADDRESS`) are required.
 - Buildx builder defaults to `builder`; recreate if stale state.
-- EULA is auto-accepted at startup — ensure compliance with Mojang EULA.
+- Bedrock `ONLINE_MODE=true` requires Xbox Live auth; use `false` for offline.
+- Bedrock has no plugin API; only behavior/resource packs for customization.
 - World data persists in Docker volume; backup before container removal.
+

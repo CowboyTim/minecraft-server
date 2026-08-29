@@ -1,7 +1,7 @@
 services:
-  mc-server:
-    image: ${DOCKER_IMAGE:-local/minecraft/server:latest}
-    container_name: mc-server-${APP_NAME:-minecraft}
+  mc-bedrock:
+    image: ${DOCKER_IMAGE:-local/minecraft/bedrock:latest}
+    container_name: mc-bedrock-${APP_NAME:-minecraft}
     init: true
     restart: always
     tmpfs:
@@ -26,24 +26,20 @@ services:
         ipv6_address: "${IPV6_ADDRESS}"
       dmz-ipv4:
     volumes:
-      - mc-world:/minecraft/world
-      - mc-server-data:/minecraft/server-data
+      - mc-world:/bedrock/world
+      - mc-server-data:/bedrock/server
     ports:
-      - "25565:25565/tcp"
-      - "25565:25565/udp"
+      - "19132:19132/udp"
     environment:
-      SERVER_PORT: ${SERVER_PORT:-25565}
-      MAX_MEMORY: ${MAX_MEMORY:-1G}
-      MIN_MEMORY: ${MIN_MEMORY:-512M}
-      LEVEL_NAME: ${LEVEL_NAME:-world}
-      MODE: ${MODE:-survival}
+      SERVER_PORT: ${SERVER_PORT:-19132}
+      SERVER_NAME: ${SERVER_NAME:-Bedrock Server}
+      GAMEMODE: ${GAMEMODE:-survival}
       DIFFICULTY: ${DIFFICULTY:-normal}
       MAX_PLAYERS: ${MAX_PLAYERS:-20}
-      VIEW_DISTANCE: ${VIEW_DISTANCE:-10}
+      LEVEL_NAME: ${LEVEL_NAME:-world}
+      ONLINE_MODE: ${ONLINE_MODE:-true}
+      WHITELIST: ${WHITELIST:-false}
       PVP: ${PVP:-true}
-      ALLOW_FLIGHT: ${ALLOW_FLIGHT:-false}
-      ENABLE_COMMAND_BLOCK: ${ENABLE_COMMAND_BLOCK:-false}
-      OP_PLAYER: ${OP_PLAYER:-}
 
 networks:
   dmz-ipv6:
@@ -76,3 +72,4 @@ volumes:
     name: "mc-world-${APP_NAME:-minecraft}"
   mc-server-data:
     name: "mc-server-data-${APP_NAME:-minecraft}"
+
