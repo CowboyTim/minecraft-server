@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build-time fetch of the official Bedrock Dedicated Server (BDS).
-# Fails the build if no source yields a valid zip, so a broken image is never produced.
+# Fails the build if the server cannot be fetched, so a broken image is never produced.
 set -euo pipefail
 
 BEDROCK_VERSION=${BEDROCK_VERSION:-1.21.40.01}
@@ -12,24 +12,26 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 echo "=== Bedrock Dedicated Server download ==="
 echo "Version: ${BEDROCK_VERSION}"
 
-# Current official location first; older CDN host kept as fallback.
-DOWNLOAD_URLS=(
-    "https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-${BEDROCK_VERSION}.zip"
-    "https://minecraft.azureedge.net/bin-linux/bedrock-server-${BEDROCK_VERSION}.zip"
-)
+# Official Mojang location. minecraft.net has reset HTTP/2 connections from some clients,
+# so force HTTP/1.1, send a browser-like User-Agent, and retry a few times.
+URL="https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-${BEDROCK_VERSION}.zip"
+UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
-for url in "${DOWNLOAD_URLS[@]}"; do
-    echo "Trying: ${url}"
-    if curl -fsSL --connect-timeout 15 --max-time 300 "$url" -o "$ZIP" && unzip -tq "$ZIP" >/dev/null 2>&1; then
-        echo "Downloaded valid archive from: ${url}"
+echo "Downloading: ${URL}"
+DOWNLOADED=false
+for attempt in 1 2 3; do
+    if curl -fsSL --http1.1 -A "$UA" --retry 2 --retry-delay 5 --connect-timeout 15 --max-time 300 "$URL" -o "$ZIP" \
+        && unzip -tq "$ZIP" >/dev/null 2>&1; then
+        DOWNLOADED=true
         break
     fi
-    echo "  not usable, trying next source"
+    echo "  attempt ${attempt} failed, retrying"
     rm -f "$ZIP"
+    sleep 10
 done
 
-if [ ! -f "$ZIP" ]; then
-    echo "ERROR: could not download Bedrock server ${BEDROCK_VERSION} from any source" >&2
+if [ "$DOWNLOADED" != true ]; then
+    echo "ERROR: could not download Bedrock server ${BEDROCK_VERSION} from ${URL}" >&2
     exit 1
 fi
 
