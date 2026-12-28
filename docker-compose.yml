@@ -64,8 +64,6 @@ networks:
       com.docker.network.bridge.inhibit_ipv4: "false"
     ipam:
       driver: default
-      config:
-        - subnet: 10.99.5.0/24
 
 volumes:
   mc-world:
