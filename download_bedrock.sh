@@ -1,59 +1,45 @@
 #!/bin/bash
-set -e
+# Build-time fetch of the official Bedrock Dedicated Server (BDS).
+# Fails the build if no source yields a valid zip, so a broken image is never produced.
+set -euo pipefail
 
 BEDROCK_VERSION=${BEDROCK_VERSION:-1.21.40.01}
 SERVER_DIR="/bedrock/server"
+TMP_DIR=$(mktemp -d)
+ZIP="${TMP_DIR}/bedrock-server.zip"
+trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "=== Bedrock Dedicated Server Download ==="
-echo "Version: $BEDROCK_VERSION"
+echo "=== Bedrock Dedicated Server download ==="
+echo "Version: ${BEDROCK_VERSION}"
 
-# Try multiple URL patterns for Bedrock server download
+# Current official location first; older CDN host kept as fallback.
 DOWNLOAD_URLS=(
+    "https://www.minecraft.net/bedrockdedicatedserver/bin-linux/bedrock-server-${BEDROCK_VERSION}.zip"
     "https://minecraft.azureedge.net/bin-linux/bedrock-server-${BEDROCK_VERSION}.zip"
-    "https://minecraft.net/download/server/bedrock/${BEDROCK_VERSION}/bedrock-server.zip"
 )
 
-DOWNLOAD_SUCCESS=false
-for DOWNLOAD_URL in "${DOWNLOAD_URLS[@]}"; do
-    echo "Trying: $DOWNLOAD_URL"
-    if curl -sL --fail --connect-timeout 10 --max-time 60 "$DOWNLOAD_URL" -o "/tmp/bedrock-server.zip" 2>/dev/null; then
-        if file "/tmp/bedrock-server.zip" | grep -q "Zip archive"; then
-            DOWNLOAD_SUCCESS=true
-            echo "Downloaded successfully from: $DOWNLOAD_URL"
-            break
-        else
-            echo "Downloaded file is not a valid zip, trying next..."
-        fi
-    else
-        echo "Failed, trying next..."
+for url in "${DOWNLOAD_URLS[@]}"; do
+    echo "Trying: ${url}"
+    if curl -fsSL --connect-timeout 15 --max-time 300 "$url" -o "$ZIP" && unzip -tq "$ZIP" >/dev/null 2>&1; then
+        echo "Downloaded valid archive from: ${url}"
+        break
     fi
+    echo "  not usable, trying next source"
+    rm -f "$ZIP"
 done
 
-if [ "$DOWNLOAD_SUCCESS" = false ]; then
-    echo "WARNING: Could not download Bedrock server at build time"
-    echo "The server binary will need to be downloaded at container startup"
-    echo "Create empty placeholder to allow build to succeed"
-    mkdir -p "$SERVER_DIR"
-    touch "$SERVER_DIR/bedrock_server.missing"
-    exit 0
+if [ ! -f "$ZIP" ]; then
+    echo "ERROR: could not download Bedrock server ${BEDROCK_VERSION} from any source" >&2
+    exit 1
 fi
 
-echo "Extracting..."
 mkdir -p "$SERVER_DIR"
-unzip -q -o "/tmp/bedrock-server.zip" -d "$SERVER_DIR" || {
-    echo "ERROR: Failed to extract Bedrock server zip"
-    exit 1
-}
-
+unzip -q -o "$ZIP" -d "$SERVER_DIR"
 chmod +x "$SERVER_DIR/bedrock_server"
 
-if [ ! -f "$SERVER_DIR/bedrock_server" ]; then
-    echo "ERROR: bedrock_server binary not found after extraction"
+if [ ! -x "$SERVER_DIR/bedrock_server" ]; then
+    echo "ERROR: bedrock_server binary missing after extraction" >&2
     exit 1
 fi
 
-FILE_SIZE=$(ls -lh "$SERVER_DIR/bedrock_server" | awk '{print $5}')
-echo "Download successful!"
-echo "  Binary size: $FILE_SIZE"
-echo "  Path: $SERVER_DIR/bedrock_server"
-
+echo "Download successful: $(du -h "$SERVER_DIR/bedrock_server" | cut -f1) binary at $SERVER_DIR/bedrock_server"
