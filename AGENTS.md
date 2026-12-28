@@ -25,7 +25,7 @@ Single-architecture (amd64) Minecraft server with Docker Compose. Dual-stack (IP
 ```bash
 IPV6_SUBNET=2001:db8:c::1:0/120 IPV6_GATEWAY=2001:db8:c::1:1 IPV6_ADDRESS=2001:db8:c::1:2 ./deploy.sh
 APP_NAME=my-mc ./deploy.sh             # custom name
-BEDROCK_VERSION=1.21.40.01 ./deploy.sh # specific version
+BEDROCK_VERSION=1.26.71.1 ./deploy.sh # specific version
 ```
 
 **Java Edition:**

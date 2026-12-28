@@ -26,7 +26,7 @@ variable "MINECRAFT_VERSION" {
   default = "1.21.4"
 }
 variable "BEDROCK_VERSION" {
-  default = "1.21.40.01"
+  default = "1.26.71.1"
 }
 
 target "_common" {

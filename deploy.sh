@@ -7,7 +7,7 @@ export DOCKER_IMAGE=${DOCKER_IMAGE:-local/minecraft/bedrock:latest}
 export IPV6_SUBNET=${IPV6_SUBNET?Need IPV6_SUBNET (e.g. 2001:db8:c::1:0/120)}
 export IPV6_GATEWAY=${IPV6_GATEWAY?Need IPV6_GATEWAY (e.g. 2001:db8:c::1:1)}
 export IPV6_ADDRESS=${IPV6_ADDRESS?Need IPV6_ADDRESS (e.g. 2001:db8:c::1:2)}
-export BEDROCK_VERSION=${BEDROCK_VERSION:-1.21.40.01}
+export BEDROCK_VERSION=${BEDROCK_VERSION:-1.26.71.1}
 
 cd $WORKSPACE || exit $?
 

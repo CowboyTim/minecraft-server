@@ -33,7 +33,7 @@ RUN apt-get update \
 RUN groupadd --system --gid 1000 bedrock \
     && useradd --system --uid 1000 --gid bedrock --home-dir /bedrock --shell /usr/sbin/nologin bedrock
 
-ARG BEDROCK_VERSION=1.21.40.01
+ARG BEDROCK_VERSION=1.26.71.1
 
 RUN mkdir -p /bedrock/server /bedrock/world /bedrock/config \
     && chown -R bedrock:bedrock /bedrock

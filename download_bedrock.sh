@@ -3,7 +3,7 @@
 # Fails the build if the server cannot be fetched, so a broken image is never produced.
 set -euo pipefail
 
-BEDROCK_VERSION=${BEDROCK_VERSION:-1.21.40.01}
+BEDROCK_VERSION=${BEDROCK_VERSION:-1.26.71.1}
 SERVER_DIR="/bedrock/server"
 TMP_DIR=$(mktemp -d)
 ZIP="${TMP_DIR}/bedrock-server.zip"
