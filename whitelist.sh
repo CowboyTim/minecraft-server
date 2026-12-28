@@ -99,10 +99,11 @@ if [[ "$cmd" == list ]]; then
   exit 0
 fi
 
-# Write back, make sure the server user (uid 1000) can read it, then restart.
-docker cp "$local_file" "$CONTAINER:$REMOTE_FILE"
-docker exec -u root "$CONTAINER" chown 1000:1000 "$REMOTE_FILE"
-docker exec -u root "$CONTAINER" chmod 644 "$REMOTE_FILE"
+# Write back as the server user (uid 1000), via a temp file and a rename, so the
+# new file is owned by uid 1000 without chown (the container drops CAP_CHOWN).
+# The write goes through stdin so no docker cp ownership is involved.
+docker exec -i -u 1000:1000 "$CONTAINER" \
+  sh -c 'cat > "$1.tmp" && mv -f "$1.tmp" "$1"' sh "$REMOTE_FILE" < "$local_file"
 docker restart "$CONTAINER" >/dev/null
 
 echo "current allowlist:"
