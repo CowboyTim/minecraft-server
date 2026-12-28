@@ -17,5 +17,5 @@ echo "building images with buildx bake"
 docker buildx bake -f docker-bake.hcl local-bedrock || exit $?
 
 echo "starting with docker compose"
-APP_NAME=$APP_NAME DOCKER_IMAGE=$DOCKER_IMAGE IPV6_SUBNET=$IPV6_SUBNET IPV6_GATEWAY=$IPV6_GATEWAY IPV6_ADDRESS=$IPV6_ADDRESS BEDROCK_VERSION=$BEDROCK_VERSION docker compose up -d
+APP_NAME=$APP_NAME DOCKER_IMAGE=$DOCKER_IMAGE IPV6_SUBNET=$IPV6_SUBNET IPV6_GATEWAY=$IPV6_GATEWAY IPV6_ADDRESS=$IPV6_ADDRESS BEDROCK_VERSION=$BEDROCK_VERSION docker compose up -d --build --force-recreate
 
