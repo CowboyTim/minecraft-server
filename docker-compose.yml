@@ -4,6 +4,13 @@ services:
     container_name: mc-bedrock-${APP_NAME:-minecraft}
     init: true
     restart: always
+    # Keep stdin open so the server console is reachable: `docker attach`
+    # gives the BDS console (e.g. `allowlist add <name>`) without a restart,
+    # and whitelist.pl can pipe commands in. No TTY: docker refuses piped
+    # input on TTY containers. Attach with `docker attach --sig-proxy=false`
+    # and detach with Ctrl-c, which only ends your local client.
+    stdin_open: true
+    tty: false
     tmpfs:
       - /tmp:size=1M
       - /run:size=1M
