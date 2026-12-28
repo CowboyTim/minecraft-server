@@ -2,6 +2,10 @@
 
 Single-architecture (amd64) Minecraft server with Docker Compose. Dual-stack (IPv4 + IPv6) networking. Supports both Java and Bedrock editions via separate build targets.
 
+## Workflow
+
+- Work directly on the main branch. Only create a feature branch when the user explicitly asks for one.
+
 ## Files
 
 | File | Purpose |
@@ -43,8 +47,11 @@ Requires `docker` + `docker compose` on target. Build at deploy time.
 
 - **Binary**: Official Mojang Bedrock Dedicated Server (BDS), native Linux x86_64
 - **Network**: Dual-stack IPv4/IPv6 via Docker bridge networks, **UDP 19132**
-- **Persistence**: World data in Docker volume `/bedrock/world`
-- **Config**: `server.properties` auto-generated at startup from env vars
+- **Base image**: `debian:bookworm-slim` (BDS needs glibc; Alpine/musl is unsupported)
+- **Binary**: baked into the image at build time; build fails if the download fails. No runtime download.
+- **Persistence**: worlds in volume `mc-world-*` (`/bedrock/world`); config in volume `mc-config-*` (`/bedrock/config`)
+- **Config**: `server.properties` regenerated from env vars on every start (overwrites manual edits)
+- **User**: runs as non-root `bedrock` (uid 1000)
 
 ## Gotchas
 

@@ -27,9 +27,9 @@ services:
       dmz-ipv4:
     volumes:
       - mc-world:/bedrock/world
-      - mc-server-data:/bedrock/server
+      - mc-config:/bedrock/config
     ports:
-      - "19132:19132/udp"
+      - "${SERVER_PORT:-19132}:${SERVER_PORT:-19132}/udp"
     environment:
       SERVER_PORT: ${SERVER_PORT:-19132}
       SERVER_NAME: ${SERVER_NAME:-Bedrock Server}
@@ -70,6 +70,6 @@ networks:
 volumes:
   mc-world:
     name: "mc-world-${APP_NAME:-minecraft}"
-  mc-server-data:
-    name: "mc-server-data-${APP_NAME:-minecraft}"
+  mc-config:
+    name: "mc-config-${APP_NAME:-minecraft}"
 

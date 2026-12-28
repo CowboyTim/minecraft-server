@@ -1,5 +1,9 @@
 #!/bin/bash
-set -e
+# Bedrock container entrypoint.
+# - The server binary is baked into the image (see download_bedrock.sh); nothing is downloaded here.
+# - Persistent state: worlds in /bedrock/world, config files in /bedrock/config.
+# - server.properties is regenerated from env vars on every start, so env changes take effect.
+set -euo pipefail
 
 SERVER_PORT=${SERVER_PORT:-19132}
 SERVER_NAME=${SERVER_NAME:-Bedrock Server}
@@ -13,65 +17,34 @@ PVP=${PVP:-true}
 
 BEDROCK_DIR="/bedrock/server"
 WORLD_DIR="/bedrock/world"
+CONFIG_DIR="/bedrock/config"
 
 echo "=== Starting Bedrock Dedicated Server ==="
-echo "Port: $SERVER_PORT (UDP)"
-echo "World: $LEVEL_NAME"
+echo "Port: ${SERVER_PORT} (UDP, IPv4 + IPv6)"
+echo "World: ${LEVEL_NAME}"
 
-# Download Bedrock server if not present (first run or build-time download failed)
-if [ ! -f "$BEDROCK_DIR/bedrock_server" ] || [ -f "$BEDROCK_DIR/bedrock_server.missing" ]; then
-    echo "Bedrock server binary not found, downloading at startup..."
-    rm -f "$BEDROCK_DIR/bedrock_server.missing"
-    
-    BEDROCK_VERSION=${BEDROCK_VERSION:-1.21.40.01}
-    DOWNLOAD_URLS=(
-        "https://minecraft.azureedge.net/bin-linux/bedrock-server-${BEDROCK_VERSION}.zip"
-        "https://minecraft.net/download/server/bedrock/${BEDROCK_VERSION}/bedrock-server.zip"
-    )
-    
-    DOWNLOAD_SUCCESS=false
-    for DOWNLOAD_URL in "${DOWNLOAD_URLS[@]}"; do
-        echo "Trying: $DOWNLOAD_URL"
-        if curl -sL --fail --connect-timeout 10 --max-time 120 "$DOWNLOAD_URL" -o "/tmp/bedrock-server.zip" 2>/dev/null; then
-            if file "/tmp/bedrock-server.zip" | grep -q "Zip archive"; then
-                DOWNLOAD_SUCCESS=true
-                echo "Downloaded successfully from: $DOWNLOAD_URL"
-                break
-            fi
-        fi
-        echo "Failed, trying next..."
-    done
-    
-    if [ "$DOWNLOAD_SUCCESS" = false ]; then
-        echo "ERROR: Could not download Bedrock server from any source"
-        echo "Please check network connectivity to minecraft.azureedge.net"
-        exit 1
-    fi
-    
-    echo "Extracting..."
-    mkdir -p "$BEDROCK_DIR"
-    unzip -q -o "/tmp/bedrock-server.zip" -d "$BEDROCK_DIR" || {
-        echo "ERROR: Failed to extract Bedrock server zip"
-        exit 1
-    }
-    chmod +x "$BEDROCK_DIR/bedrock_server"
-    echo "Download and extraction complete!"
+if [ ! -x "$BEDROCK_DIR/bedrock_server" ]; then
+    echo "ERROR: $BEDROCK_DIR/bedrock_server not found; the image was built without the server." >&2
+    exit 1
 fi
 
-# Generate server.properties if not exists
-if [ ! -f "$BEDROCK_DIR/server.properties" ]; then
-    echo "Generating server.properties..."
-    cat > "$BEDROCK_DIR/server.properties" << PROPS
-server-name=$SERVER_NAME
-gamemode=$GAMEMODE
-difficulty=$DIFFICULTY
-max-players=$MAX_PLAYERS
-server-port=$SERVER_PORT
-server-portv6=$SERVER_PORT
-level-name=$LEVEL_NAME
-online-mode=$ONLINE_MODE
-white-list=$WHITELIST
-pvp=$PVP
+# Config files live in the config volume; symlink them into the server directory.
+for f in allowlist.json permissions.json; do
+    [ -f "$CONFIG_DIR/$f" ] || echo "[]" > "$CONFIG_DIR/$f"
+    ln -sfn "$CONFIG_DIR/$f" "$BEDROCK_DIR/$f"
+done
+
+cat > "$CONFIG_DIR/server.properties" << PROPS
+server-name=${SERVER_NAME}
+gamemode=${GAMEMODE}
+difficulty=${DIFFICULTY}
+max-players=${MAX_PLAYERS}
+server-port=${SERVER_PORT}
+server-portv6=${SERVER_PORT}
+level-name=${LEVEL_NAME}
+online-mode=${ONLINE_MODE}
+white-list=${WHITELIST}
+pvp=${PVP}
 enable-cheats=false
 tick-distance=4
 view-distance=32
@@ -88,12 +61,16 @@ player-movement-distance-threshold=0.3
 player-movement-duration-threshold-in-ms=500
 correct-player-movement=false
 PROPS
+ln -sfn "$CONFIG_DIR/server.properties" "$BEDROCK_DIR/server.properties"
+
+# BDS stores worlds under ./worlds relative to its directory; point that at the world volume.
+mkdir -p "$WORLD_DIR"
+if [ ! -L "$BEDROCK_DIR/worlds" ]; then
+    rm -rf "$BEDROCK_DIR/worlds"
+    ln -s "$WORLD_DIR" "$BEDROCK_DIR/worlds"
 fi
 
-# Ensure world directory exists
-mkdir -p "$WORLD_DIR/$LEVEL_NAME"
-
-# Run the server
+# BDS loads its bundled shared libraries from the current directory.
 cd "$BEDROCK_DIR"
+export LD_LIBRARY_PATH=.
 exec ./bedrock_server
-

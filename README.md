@@ -91,7 +91,10 @@ APP_NAME=my-mc DOCKER_IMAGE=local/minecraft/server:latest docker compose up -d
 
 - **Network**: Two bridge networks — `dmz-ipv4` (10.99.5.0/24, NAT masquerade) and `dmz-ipv6` (routed gateway mode, internal only).
 - **Deployment mode**: Single container on the host, `restart: always`.
-- **World data**: Persisted in Docker volume `mc-world-${APP_NAME}`.
+- **World data**: Persisted in Docker volume `mc-world-${APP_NAME}` (mounted at `/bedrock/world`, symlinked as the server's `worlds/` directory).
+- **Config**: `server.properties`, `allowlist.json` and `permissions.json` persist in volume `mc-config-${APP_NAME}`. `server.properties` is regenerated from the env vars on every start, so restart the container after changing them. Edits made directly to `server.properties` are overwritten.
+- **Upgrading Bedrock**: the server binary is part of the image. Change `BEDROCK_VERSION` and rebuild with `deploy.sh`; the world and config volumes are kept.
+- **Migrating from the old layout**: older deployments used volume `mc-server-data-${APP_NAME}`. Copy its `server.properties`, `allowlist.json` and `permissions.json` into `mc-config-${APP_NAME}` before the first start, or the settings are regenerated from defaults.
 - **Protocol**: Bedrock uses **UDP** on port 19132 (both IPv4 and IPv6).
 - **Image push**: buildx bake uses registry as both cache-from and output. BuildKit enabled.
 
